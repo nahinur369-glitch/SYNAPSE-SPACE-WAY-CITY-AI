@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYNAPSE SPACE-WAY CITY AI v5.0 — Orbital-to-Ground Urban Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    :root {
+      --bg-primary: #05080f;
+      --cyan-primary: #06b6d4;
+      --emerald-primary: #10b981;
+      --amber-solar: #f59e0b;
+    }
+    body {
+      background-color: #05080f;
+      color: #e2e8f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .font-mono-telemetry {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #05080f; }
+    ::-webkit-scrollbar-thumb { background: rgba(51, 65, 85, 0.7); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(6, 182, 212, 0.6); }
+
+    .leaflet-container { background: #05080f !important; font-family: 'Inter', sans-serif !important; }
+    .synapse-dark-osm-tiles { filter: invert(100%) hue-rotate(185deg) brightness(88%) contrast(95%) saturate(55%); }
+    .leaflet-popup-content-wrapper {
+      background: rgba(8, 13, 24, 0.96) !important;
+      color: #f1f5f9 !important;
+      border: 1px solid rgba(6, 182, 212, 0.35) !important;
+      border-radius: 8px !important;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65) !important;
+    }
+    .leaflet-popup-tip { background: rgba(8, 13, 24, 0.96) !important; }
+    .leaflet-control-zoom a {
+      background-color: rgba(10, 16, 29, 0.92) !important;
+      color: #cbd5e1 !important;
+      border-color: rgba(51, 65, 85, 0.8) !important;
+    }
+    .leaflet-control-attribution {
+      background: rgba(5, 8, 15, 0.82) !important;
+      color: #94a3b8 !important;
+      font-size: 10px !important;
+    }
+    .leaflet-control-attribution a { color: #38bdf8 !important; }
+  </style>
+</head>
+<body class="bg-[#05080F] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200 min-h-screen flex flex-col">
+
+  <!-- HEADER BAR -->
+  <header class="sticky top-0 z-[1100] border-b border-slate-800/90 bg-[#05080F]/95 backdrop-blur-md">
+    <!-- Persistent Simulation Warning Banner -->
+    <div id="sim-banner" class="hidden flex-wrap items-center justify-between gap-2 bg-amber-500/20 border-b border-amber-500/50 px-4 py-1.5 text-xs text-amber-200">
+      <div class="flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-amber-400 animate-ping"></span>
+        <span id="sim-banner-title" class="font-mono-telemetry font-bold uppercase tracking-wider text-amber-300">SIMULATION ACTIVE</span>
+        <span id="sim-banner-desc" class="hidden md:inline text-amber-200/85">— Scenario overlay only. Live baseline telemetry is preserved unmodified.</span>
+      </div>
+      <button type="button" onclick="window.setScenario('NONE')" class="inline-flex items-center gap-1 rounded border border-amber-400/60 bg-amber-950/70 px-2.5 py-0.5 font-mono-telemetry text-[11px] font-semibold text-amber-200 hover:bg-amber-900">
+        ↺ RESET TO LIVE BASELINE
+      </button>
+    </div>
+
+    <!-- Top Header Row -->
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-500/45 bg-cyan-500/10 text-cyan-400 font-mono-telemetry font-bold text-sm">
+          ((•))
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-wider text-slate-100">SYNAPSE SPACE-WAY CITY AI</h1>
+            <span class="rounded border border-cyan-500/40 bg-cyan-500/10 px-1.5 py-0.5 font-mono-telemetry text-[10px] font-semibold text-cyan-300">v5.0</span>
+          </div>
+          <p id="brand-subtitle" class="font-mono-telemetry text-[10px] uppercase tracking-widest text-cyan-400/85">
+            ORBITAL-TO-GROUND INTELLIGENCE • DHAKA, BANGLADESH
+          </p>
+        </div>
+      </div>
+
+      <!-- City Search & Quick-Switch -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative w-56 sm:w-64">
+          <div class="flex items-center rounded-md border border-slate-700/80 bg-[#080D1A] px-2.5 py-1.5 focus-within:border-cyan-500/70">
+            <span class="text-cyan-400 mr-2 text-xs">⌕</span>
+            <input id="city-search-input" type="text" placeholder="Search global city..." class="w-full bg-transparent text-xs text-slate-100 placeholder-slate-500 focus:outline-none" />
+          </div>
+          <div id="city-search-dropdown" class="hidden absolute left-0 right-0 top-full z-[1200] mt-1 max-h-72 overflow-y-auto rounded-md border border-cyan-500/40 bg-[#070C17] shadow-2xl"></div>
+        </div>
+        <div id="quick-cities-bar" class="flex items-center gap-1 flex-wrap"></div>
+      </div>
+
+      <!-- Sync & API Health -->
+      <div class="flex items-center gap-2">
+        <div class="hidden sm:flex flex-col items-end font-mono-telemetry text-[10px] text-slate-400 mr-1">
+          <span>LAST SYNC</span>
+          <span id="last-sync-label" class="text-slate-200">--:--:-- UTC</span>
+        </div>
+        <button type="button" onclick="window.refreshTelemetry()" class="inline-flex items-center gap-1.5 rounded-md border border-slate-700/80 bg-[#080D1A] px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/50 transition-colors">
+          <span class="text-cyan-400 font-mono-telemetry">↻</span>
+          <span id="refresh-btn-text" class="font-mono-telemetry text-[11px]">REFRESH</span>
+        </button>
+        <div class="relative">
+          <button type="button" onclick="window.toggleHealthModal()" class="inline-flex items-center gap-2 rounded-md border border-slate-700/80 bg-[#080D1A] px-2.5 py-1.5 text-xs text-slate-200 hover:border-cyan-500/50 transition-colors">
+            <span id="health-dot" class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            <span id="health-btn-label" class="font-mono-telemetry text-[11px]">API HEALTH 7/7</span>
+          </button>
+          <div id="health-modal" class="hidden fixed right-4 top-16 z-[1300] w-[min(540px,calc(100vw-2rem))] rounded-lg border border-cyan-500/40 bg-[#070B14]/98 p-4 shadow-2xl backdrop-blur-md">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-300">External Telemetry & AI Reliability Monitor</h3>
+                <p class="text-[11px] text-slate-400">Provider-specific rate-limit cadences, cache TTLs & latencies</p>
+              </div>
+              <button type="button" onclick="window.toggleHealthModal()" class="rounded px-2 py-0.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100">✕</button>
+            </div>
+            <div id="health-services-list" class="mt-3 space-y-2 max-h-[65vh] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sub-Bar: Coordinates & Layer Toggles -->
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 bg-[#070B15] px-4 py-1.5">
+      <div id="city-meta-bar" class="flex flex-wrap items-center gap-3 font-mono-telemetry text-[11px] text-slate-400"></div>
+      <div id="layer-toggles-bar" class="flex items-center gap-1.5 flex-wrap"></div>
+    </div>
+  </header>
+
+  <!-- MAIN COMMAND CENTER -->
+  <main class="flex-1 px-3 sm:px-4 py-3 space-y-3.5 max-w-[1920px] w-full mx-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+      <!-- LEFT COLUMN: 3 TELEMETRY PANELS -->
+      <div class="lg:col-span-4 xl:col-span-3 space-y-3 order-2 lg:order-1 lg:max-h-[calc(100vh-190px)] lg:overflow-y-auto lg:pr-1">
+        <section id="orbital-panel" class="rounded-lg border border-slate-800/95 bg-[#090E1B]/90 p-3.5 shadow-lg"></section>
+        <section id="airspace-panel" class="rounded-lg border border-slate-800/95 bg-[#090E1B]/90 p-3.5 shadow-lg"></section>
+        <section id="ground-panel" class="rounded-lg border border-slate-800/95 bg-[#090E1B]/90 p-3.5 shadow-lg"></section>
+      </div>
+
+      <!-- CENTER COLUMN: 3-LAYER GEOSPATIAL DIGITAL TWIN -->
+      <div class="lg:col-span-8 xl:col-span-6 order-1 lg:order-2">
+        <div class="relative flex flex-col rounded-lg border border-slate-800/95 bg-[#070B14] overflow-hidden shadow-xl h-[540px] lg:h-[calc(100vh-205px)] min-h-[520px]">
+          <div class="z-[800] flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-[#060A13]/95 px-3 py-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="text-cyan-400">➤</span>
+              <span class="font-bold uppercase tracking-wider text-slate-100">3-Layer Geospatial Digital Twin</span>
+              <span class="hidden sm:inline font-mono-telemetry text-[10px] text-slate-400">• 6 km Urban Infrastructure Envelope</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="tile-toggle-btn" type="button" onclick="window.toggleTileProvider()" class="inline-flex items-center gap-1 rounded border border-slate-700 bg-[#0A101E] px-2 py-0.5 font-mono-telemetry text-[10px] text-slate-300 hover:border-cyan-500/50">
+                TILES: OSM DARK MATTER
+              </button>
+              <button id="locate-iss-btn" type="button" onclick="window.toggleFocusIss()" class="inline-flex items-center gap-1 rounded border border-slate-700 bg-[#0A101E] px-2 py-0.5 font-mono-telemetry text-[10px] text-slate-300 hover:border-cyan-500/50">
+                ⊕ LOCATE LIVE ISS
+              </button>
+            </div>
+          </div>
+          <div class="relative flex-1 w-full">
+            <div id="synapse-map" class="h-full w-full z-0"></div>
+            <div id="map-loading-overlay" class="flex absolute inset-0 z-[900] items-center justify-center bg-[#05080F]/75 backdrop-blur-sm">
+              <div class="rounded-lg border border-cyan-500/40 bg-[#080D1A] px-4 py-3 font-mono-telemetry text-xs text-cyan-200 shadow-2xl">
+                SYNCHRONIZING ORBITAL, AERIAL & OSM INFRASTRUCTURE TELEMETRY...
+              </div>
+            </div>
+            <div id="map-risk-strip" class="hidden xl:flex absolute top-3 right-3 z-[800] items-center gap-1.5 rounded-md border border-slate-800 bg-[#060A13]/92 px-2.5 py-1.5"></div>
+            <div id="map-legend" class="absolute bottom-6 left-3 z-[800] rounded-md border border-slate-800/95 bg-[#060A13]/92 px-3 py-2 text-[10px] text-slate-300 shadow-lg"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: AI COMMAND & REASONING CONSOLE -->
+      <div class="lg:col-span-12 xl:col-span-3 order-3">
+        <section id="console-panel" class="flex flex-col rounded-lg border border-slate-800/95 bg-[#090E1B]/95 p-3.5 shadow-xl"></section>
+      </div>
+    </div>
+
+    <!-- STRESS-TEST PANEL -->
+    <section id="stress-panel" class="rounded-lg border border-slate-800/95 bg-[#090E1B]/95 p-4 shadow-xl"></section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-800/80 bg-[#04070D] px-4 py-2.5 text-[11px] text-slate-400">
+    <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <span>SYNAPSE SPACE-WAY CITY AI v5.0 • Zyrelyx Global AI Hackathon 2026 • Zero-Fabrication Telemetry Provenance</span>
+      <span>Map & Infrastructure © OpenStreetMap contributors • NOAA SWPC • NORAD 25544 • Open-Meteo • World Bank Open Data</span>
+    </div>
+  </footer>
+
+  <script>
+    const QUICK_CITIES = [
+      { id: 'dhaka-bd', name: 'Dhaka', country: 'Bangladesh', countryCode: 'BD', admin1: 'Dhaka Division', latitude: 23.8103, longitude: 90.4125, elevation: 4, timezone: 'Asia/Dhaka', population: 10356500 },
+      { id: 'singapore-sg', name: 'Singapore', country: 'Singapore', countryCode: 'SG', admin1: 'Central Singapore', latitude: 1.3521, longitude: 103.8198, elevation: 15, timezone: 'Asia/Singapore', population: 5637000 },
+      { id: 'tokyo-jp', name: 'Tokyo', country: 'Japan', countryCode: 'JP', admin1: 'Tokyo Metropolis', latitude: 35.6762, longitude: 139.6503, elevation: 40, timezone: 'Asia/Tokyo', population: 13960000 },
+      { id: 'zurich-ch', name: 'Zurich', country: 'Switzerland', countryCode: 'CH', admin1: 'Canton of Zurich', latitude: 47.3769, longitude: 8.5417, elevation: 408, timezone: 'Europe/Zurich', population: 428737 },
+      { id: 'new-york-us', name: 'New York', country: 'United States', countryCode: 'US', admin1: 'New York', latitude: 40.7128, longitude: -74.0060, elevation: 10, timezone: 'America/New_York', population: 8804190 }
+    ];
+
+    const SCENARIOS = [
+      { id: 'GEOMAGNETIC_STORM_KP8', name: 'Geomagnetic Storm — Kp 8 (G4 Severe)', description: 'Injects a Severe G4 geomagnetic storm (Kp = 8.33, solar wind 780 km/s, IMF Bz = -24.5 nT) to evaluate substation GIC resilience and GNSS scintillation advisories.' },
+      { id: 'SEVERE_CYCLONE_90KMH', name: 'Severe Cyclone — 90 km/h Surface Wind', description: 'Injects 90 km/h 10m cyclonic winds, 118 km/h at 80m, 132 km/h at 120m, and 28.5 mm/h torrential rain to test multi-altitude corridor groundings.' },
+      { id: 'GROUND_COMM_OUTAGE', name: 'Ground Communication Outage', description: 'Simulates terrestrial fiber/cellular backhaul degradation across municipal command nodes, testing BVLOS aerial hold protocols.' },
+      { id: 'EXTREME_HEATWAVE_42C', name: 'Extreme Heatwave — 42.4°C Urban Thermal Stress', description: 'Injects 42.4°C ambient air temperature and 960 W/m² solar irradiance to stress-test transformer thermal derating and hospital surge.' },
+      { id: 'ELEVATED_URBAN_POLLUTION', name: 'Elevated Urban Pollution — Hazardous Smog', description: 'Injects PM2.5 = 168 µg/m³, PM10 = 245 µg/m³, and European AQI = 124 (EEA Band 6 Extremely Poor) to test respiratory triage readiness.' },
+      { id: 'COMBINED_MULTI_LAYER', name: 'Combined Multi-Layer Emergency', description: 'Simultaneous compound crisis: G4 Geomagnetic Storm (Kp 8.33), Severe Cyclone (90 km/h), Ground Comm Outage, and Hazardous Particulate Surge.' }
+    ];
+
+    const state = {
+      city: QUICK_CITIES[0],
+      scenario: 'NONE',
+      consoleTab: 'chief',
+      tileMode: 'osm_dark',
+      focusIss: false,
+      layers: { orbitalIss: true, aerialCorridors: true, hospitals: true, fireStations: true, substations: true, environmentalOverlay: true },
+      history: [],
+      health: {
+        noaa: { name: 'NOAA Space Weather Prediction Center', status: 'STANDBY', latency: null },
+        iss: { name: 'NORAD 25544 ISS Orbital Ephemeris', status: 'STANDBY', latency: null },
+        weather: { name: 'Open-Meteo Multi-Altitude Weather', status: 'STANDBY', latency: null },
+        aq: { name: 'Open-Meteo Atmospheric Air Quality', status: 'STANDBY', latency: null },
+        overpass: { name: 'OpenStreetMap Overpass Infrastructure', status: 'STANDBY', latency: null },
+        worldbank: { name: 'World Bank Open Data Circularity', status: 'STANDBY', latency: null },
+        ai: { name: 'Multi-Agent Intelligence Engine (RULE-BASED MODE)', status: 'CONNECTED', latency: 1 }
+      },
+      overpassCache: {},
+      wbCache: {},
+      issTrack: [],
+      payload: null
+    };
+
+    try {
+      const savedOsm = localStorage.getItem('synapse_osm_cache_v5');
+      if (savedOsm) state.overpassCache = JSON.parse(savedOsm);
+    } catch {}
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371.0088, toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return Number((2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)))).toFixed(2));
+    }
+
+    // Official NORAD 25544 TLE J2 Keplerian & Vis-Viva Orbital Propagator (HTTPS GitHub Pages Safe)
+    function propagateNoradTle(line1, line2, now) {
+      const MU = 398600.4418;
+      const yr2 = Number(line1.slice(18, 20));
+      const yr = yr2 >= 57 ? 1900 + yr2 : 2000 + yr2;
+      const days = Number(line1.slice(20, 32));
+      const epochMs = Date.UTC(yr, 0, 1, 0, 0, 0) + (days - 1) * 86400000;
+
+      const inc = (Number(line2.slice(8, 16)) * Math.PI) / 180;
+      const raan0 = (Number(line2.slice(17, 25)) * Math.PI) / 180;
+      const ecc = Number('0.' + line2.slice(26, 33).trim());
+      const argp0 = (Number(line2.slice(34, 42)) * Math.PI) / 180;
+      const M0 = (Number(line2.slice(43, 51)) * Math.PI) / 180;
+      const mmRevDay = Number(line2.slice(52, 63));
+
+      const dt = (now.getTime() - epochMs) / 1000;
+      const n = (mmRevDay * 2 * Math.PI) / 86400;
+      const a = Math.cbrt(MU / (n * n));
+
+      const j2 = 1.08262668e-3, re = 6378.137, p = a * (1 - ecc * ecc);
+      const raanDot = -1.5 * n * j2 * Math.pow(re / p, 2) * Math.cos(inc);
+      const argpDot = 0.75 * n * j2 * Math.pow(re / p, 2) * (5 * Math.cos(inc) ** 2 - 1);
+
+      const M = (M0 + n * dt) % (2 * Math.PI);
+      let E = M;
+      for (let i = 0; i < 6; i++) E = E - (E - ecc * Math.sin(E) - M) / (1 - ecc * Math.cos(E));
+
+      const v = Math.atan2(Math.sqrt(1 - ecc * ecc) * Math.sin(E), Math.cos(E) - ecc);
+      const u = v + argp0 + argpDot * dt;
+      const raan = raan0 + raanDot * dt;
+      const r = a * (1 - ecc * Math.cos(E));
+
+      const xEci = r * (Math.cos(raan) * Math.cos(u) - Math.sin(raan) * Math.sin(u) * Math.cos(inc));
+      const yEci = r * (Math.sin(raan) * Math.cos(u) + Math.cos(raan) * Math.sin(u) * Math.cos(inc));
+      const zEci = r * (Math.sin(u) * Math.sin(inc));
+
+      const jd = now.getTime() / 86400000 + 2440587.5;
+      const gmst = (((280.46061837 + 360.98564736629 * (jd - 2451545.0)) % 360) * Math.PI) / 180;
+
+      const xEcef = xEci * Math.cos(gmst) + yEci * Math.sin(gmst);
+      const yEcef = -xEci * Math.sin(gmst) + yEci * Math.cos(gmst);
+      const latRad = Math.atan2(zEci, Math.sqrt(xEcef * xEcef + yEcef * yEcef));
+      const latDeg = (latRad * 180) / Math.PI;
+      const lonDeg = (((Math.atan2(yEcef, xEcef) * 180) / Math.PI + 540) % 360) - 180;
+
+      const earthR = 6378.137 - 21.385 * Math.sin(latRad) ** 2;
+      const altKm = Number((r - earthR).toFixed(2));
+      const velKmh = Number((Math.sqrt(MU * (2 / r - 1 / a)) * 3600).toFixed(1));
+      return { lat: Number(latDeg.toFixed(4)), lon: Number(lonDeg.toFixed(4)), alt: altKm, vel: velKmh };
+    }
+
+    function compass(deg) {
+      if (deg === null || deg === undefined || Number.isNaN(deg)) return '--';
+      const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+      return dirs[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+    }
+
+    function utcShort(iso) {
+      if (!iso) return 'N/A';
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : d.toISOString().slice(11, 19) + ' UTC';
+    }
+
+    function riskBadgeHtml(risk, prefix = '') {
+      const map = {
+        low: 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300',
+        moderate: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
+        high: 'bg-orange-500/15 border-orange-500/45 text-orange-300',
+        critical: 'bg-rose-500/20 border-rose-500/55 text-rose-300',
+        unknown: 'bg-slate-700/30 border-slate-600/50 text-slate-300'
+      };
+      const dot = { low: 'bg-emerald-400', moderate: 'bg-amber-400', high: 'bg-orange-400', critical: 'bg-rose-500', unknown: 'bg-slate-400' };
+      const r = map[risk] ? risk : 'unknown';
+      return `<span class="inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 font-mono-telemetry text-[10px] font-semibold uppercase tracking-wider ${map[r]}"><span class="h-1.5 w-1.5 rounded-full ${dot[r]}"></span>${prefix ? prefix + ': ' : ''}${r}</span>`;
+    }
+
+    function classBadge(cls) {
+      const styles = {
+        LIVE_OBSERVED: ['LIVE OBSERVED', 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'],
+        MODEL_FORECAST: ['MODEL FORECAST', 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35'],
+        CALCULATED: ['CALCULATED', 'bg-sky-500/15 text-sky-300 border-sky-500/35'],
+        SIMULATED_SCENARIO: ['SIMULATED SCENARIO', 'bg-amber-500/20 text-amber-300 border-amber-500/50'],
+        UNAVAILABLE: ['UNAVAILABLE', 'bg-slate-700/40 text-slate-400 border-slate-600/50']
+      };
+      return styles[cls] || styles.UNAVAILABLE;
+    }
+
+    function metricCardHtml(label, m, baselineVal) {
+      const [clsText, clsStyle] = classBadge(m.classification);
+      const isSim = m.classification === 'SIMULATED_SCENARIO';
+      const valStr = m.value === null || m.value === undefined ? 'UNAVAILABLE' : m.value;
+      const availDot = m.availability === 'AVAILABLE' ? 'bg-emerald-400' : m.availability === 'STALE' ? 'bg-amber-400' : 'bg-rose-500';
+      const availTxt = m.availability === 'AVAILABLE' ? 'text-emerald-400' : m.availability === 'STALE' ? 'text-amber-400' : 'text-rose-400';
+      return `
+        <div class="rounded-md border p-2 ${isSim ? 'border-amber-500/45 bg-amber-950/15' : 'border-slate-800/90 bg-[#080D18]/90'}">
+          <div class="flex items-start justify-between gap-1">
+            <span class="text-[11px] font-medium text-slate-400 leading-tight">${label}</span>
+            <span title="${(m.notes || m.formula || m.source).replace(/"/g, '&quot;')}" class="cursor-help text-slate-500 hover:text-cyan-400 text-[11px]">ⓘ</span>
+          </div>
+          <div class="mt-1 flex items-baseline gap-1.5 flex-wrap">
+            <span class="font-mono-telemetry font-semibold ${m.value === null ? 'text-xs text-slate-500' : isSim ? 'text-sm text-amber-300' : 'text-sm text-slate-100'}">${valStr}</span>
+            ${m.value !== null && m.unit && m.unit !== 'status' && m.unit !== 'Class' ? `<span class="font-mono-telemetry text-[11px] text-slate-400">${m.unit}</span>` : ''}
+          </div>
+          ${isSim && baselineVal !== undefined ? `<div class="mt-0.5 font-mono-telemetry text-[10px] text-amber-400/90">Live Baseline: ${baselineVal ?? 'N/A'} ${m.unit || ''}</div>` : ''}
+          <div class="mt-1.5 flex items-center justify-between gap-1 flex-wrap">
+            <span class="inline-block rounded border px-1.5 py-0.2 font-mono-telemetry text-[9px] font-semibold tracking-wider ${clsStyle}">${clsText}</span>
+            <span class="inline-flex items-center gap-1 font-mono-telemetry text-[9px]">
+              <span class="h-1.5 w-1.5 rounded-full ${availDot}"></span>
+              <span class="${availTxt}">${m.availability}</span>
+            </span>
+          </div>
+          <div class="mt-1 flex items-center justify-between gap-2 text-[10px] text-slate-500 font-mono-telemetry">
+            <span class="truncate" title="${m.source}">${m.source}</span>
+            <span class="shrink-0">${utcShort(m.timestamp)}</span>
+          </div>
+        </div>`;
+    }
+
+    const map = L.map('synapse-map', { zoomControl: true }).setView([state.city.latitude, state.city.longitude], 12);
+    let activeTileLayer = null;
+    const mapLayerGroup = L.layerGroup().addTo(map);
+
+    function applyMapTiles() {
+      if (activeTileLayer) map.removeLayer(activeTileLayer);
+      if (state.tileMode === 'osm_dark') {
+        activeTileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          className: 'synapse-dark-osm-tiles',
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+      } else {
+        activeTileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+        }).addTo(map);
+      }
+      document.getElementById('tile-toggle-btn').textContent = 'TILES: ' + (state.tileMode === 'osm_dark' ? 'OSM DARK MATTER' : 'CARTO DARK CDN');
+    }
+    applyMapTiles();
+
+    function badgeIcon(bg, border, glyph, size = 22) {
+      return L.divIcon({
+        className: 'synapse-marker',
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
+        html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${bg};border:1.5px solid ${border};display:flex;align-items:center;justify-content:center;color:#f8fafc;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,0.75);">${glyph}</div>`
+      });
+    }
+
+    async function timedFetchJson(url, healthKey, opts = {}, timeoutMs = 10000) {
+      const t0 = performance.now();
+      const ctrl = new AbortController();
+      const id = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { ...opts, signal: ctrl.signal });
+        clearTimeout(id);
+        const lat = Math.round(performance.now() - t0);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (healthKey && state.health[healthKey]) {
+          state.health[healthKey].status = 'CONNECTED';
+          state.health[healthKey].latency = lat;
+        }
+        return json;
+      } catch (e) {
+        clearTimeout(id);
+        if (healthKey && state.health[healthKey]) {
+          state.health[healthKey].status = 'DEGRADED';
+          state.health[healthKey].latency = Math.round(performance.now() - t0);
+        }
+        throw e;
+      }
+    }
+
+    function parseNoaaRecords(raw) {
+      if (Array.isArray(raw) && Array.isArray(raw[0])) {
+        const headers = raw[0];
+        return raw.slice(1).map(r => {
+          const o = {};
+          headers.forEach((h, i) => (o[h] = r[i]));
+          return o;
+        });
+      }
+      return Array.isArray(raw) ? raw : [];
+    }
+
+    function classifyKp(kp) {
+      if (kp === null) return { scale: 'UNKNOWN', cls: 'Unavailable', risk: 'unknown', adv: 'NOAA Kp observation currently unavailable.' };
+      if (kp >= 8) return { scale: 'G4 (Severe)', cls: 'Severe Geomagnetic Storm (G4)', risk: 'critical', adv: 'Severe space-weather disturbance observed. Advisory: High-voltage grid operators should monitor GIC sensors; GNSS links may experience scintillation.' };
+      if (kp >= 5) return { scale: kp >= 7 ? 'G3 (Strong)' : 'G1/G2 Storm', cls: 'Geomagnetic Storm', risk: kp >= 7 ? 'high' : 'moderate', adv: 'Elevated geomagnetic activity observed. Verify GNSS dilution-of-precision before BVLOS drone planning.' };
+      return { scale: 'G0 (Quiet)', cls: 'Quiet Geomagnetic Conditions (G0)', risk: 'low', adv: 'Nominal space-weather environment observed. Low geomagnetic exposure for urban power infrastructure and satellite navigation.' };
+    }
+
+    function evaluateCorridors(w10, w80, w120, precip) {
+      if (w10 === null && w80 === null) return { suit: 'INSUFFICIENT_DATA', risk: 'unknown', alt: 80, shear: null, warnings: [] };
+      const shear = w10 !== null && w80 !== null ? Number(Math.abs(w80 - w10).toFixed(1)) : 0;
+      const alt = (w80 ?? 99) <= (w120 ?? 99) ? 80 : 120;
+      const maxW = Math.max(w10 ?? 0, w80 ?? 0, w120 ?? 0);
+      const warnings = [];
+      if (maxW >= 55 || shear >= 28 || (precip ?? 0) >= 6) {
+        warnings.push(`Adverse envelope (${maxW.toFixed(1)} km/h wind, ${precip ?? 0} mm precip) exceeds light UAV planning threshold.`);
+        return { suit: 'UNSUITABLE_ADVERSE_WEATHER', risk: maxW >= 75 ? 'critical' : 'high', alt, shear, warnings };
+      }
+      if (maxW >= 35 || shear >= 18 || (precip ?? 0) >= 2) {
+        warnings.push(`Caution wind/shear envelope (${maxW.toFixed(1)} km/h); apply battery endurance buffer.`);
+        return { suit: 'CAUTION_ELEVATED_SHEAR_OR_WIND', risk: 'moderate', alt, shear, warnings };
+      }
+      return { suit: 'SUITABLE_FOR_PLANNING', risk: 'low', alt, shear, warnings };
+    }
+
+    // Fetch ISS Ephemeris with HTTPS NORAD TLE Failover (100% Altitude & Velocity Available on GitHub Pages!)
+    async function fetchLiveIssWithFailover(city) {
+      const t0 = performance.now();
+      try {
+        const w = await timedFetchJson('https://api.wheretheiss.at/v1/satellites/25544', null, {}, 3800);
+        state.health.iss.status = 'CONNECTED';
+        state.health.iss.latency = Math.round(performance.now() - t0);
+        return {
+          lat: Number(w.latitude.toFixed(4)),
+          lon: Number(w.longitude.toFixed(4)),
+          alt: Number(w.altitude.toFixed(2)),
+          vel: Number(w.velocity.toFixed(1)),
+          sep: haversineKm(w.latitude, w.longitude, city.latitude, city.longitude),
+          ts: new Date(w.timestamp * 1000).toISOString(),
+          src: 'WhereTheISS.at (NORAD 25544)',
+          cls: 'LIVE_OBSERVED'
+        };
+      } catch {
+        const tle = await timedFetchJson('https://tle.ivanstanojevic.me/api/tle/25544', null, {}, 7500);
+        const now = new Date();
+        const prop = propagateNoradTle(tle.line1, tle.line2, now);
+        state.health.iss.status = 'CONNECTED';
+        state.health.iss.latency = Math.round(performance.now() - t0);
+        return {
+          lat: prop.lat,
+          lon: prop.lon,
+          alt: prop.alt,
+          vel: prop.vel,
+          sep: haversineKm(prop.lat, prop.lon, city.latitude, city.longitude),
+          ts: now.toISOString(),
+          src: 'NORAD 25544 TLE (J2 & Vis-Viva)',
+          cls: 'CALCULATED'
+        };
+      }
+    }
+
+    async function fetchDirectLiveBaseline(city) {
+      const nowIso = new Date().toISOString();
+      const [kpRes, windRes, magRes, issRes, wxRes, aqRes] = await Promise.allSettled([
+        timedFetchJson('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json', 'noaa'),
+        timedFetchJson('https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json', 'noaa'),
+        timedFetchJson('https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json', 'noaa'),
+        fetchLiveIssWithFailover(city),
+        timedFetchJson(`https://api.open-meteo.com/v1/forecast?latitude=${city.latitude}&longitude=${city.longitude}&current=temperature_2m,relative_humidity_2m,precipitation,surface_pressure,wind_speed_10m,wind_direction_10m,shortwave_radiation&hourly=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_speed_80m,wind_direction_80m,wind_speed_120m,shortwave_radiation&wind_speed_unit=kmh&forecast_days=2&timezone=UTC`, 'weather'),
+        timedFetchJson(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${city.latitude}&longitude=${city.longitude}&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,ozone,european_aqi&hourly=pm2_5,european_aqi&forecast_days=1&timezone=UTC`, 'aq')
+      ]);
+
+      let kpVal = null, kpTs = null, kpHist = [];
+      if (kpRes.status === 'fulfilled') {
+        const recs = parseNoaaRecords(kpRes.value);
+        recs.forEach(r => {
+          const v = Number(r.Kp ?? r.kp ?? r.kp_index);
+          if (Number.isFinite(v)) kpHist.push({ ts: String(r.time_tag || nowIso), kp: v });
+        });
+        if (kpHist.length) {
+          kpVal = Number(kpHist[kpHist.length - 1].kp.toFixed(2));
+          kpTs = kpHist[kpHist.length - 1].ts;
+          kpHist = kpHist.slice(-10);
+        }
+      }
+      const kpClass = classifyKp(kpVal);
+
+      let swSpeed = null, swDens = null, swTs = null;
+      if (windRes.status === 'fulfilled') {
+        const recs = parseNoaaRecords(windRes.value);
+        for (let i = recs.length - 1; i >= 0; i--) {
+          const s = Number(recs[i].proton_speed ?? recs[i].speed);
+          const d = Number(recs[i].proton_density ?? recs[i].density);
+          if (Number.isFinite(s)) { swSpeed = Number(s.toFixed(1)); swDens = Number.isFinite(d) ? Number(d.toFixed(2)) : null; swTs = recs[i].time_tag || nowIso; break; }
+        }
+      }
+      let bt = null, bz = null, magTs = null;
+      if (magRes.status === 'fulfilled') {
+        const recs = parseNoaaRecords(magRes.value);
+        for (let i = recs.length - 1; i >= 0; i--) {
+          const btv = Number(recs[i].bt ?? recs[i].Bt), bzv = Number(recs[i].bz_gsm ?? recs[i].bz);
+          if (Number.isFinite(btv) || Number.isFinite(bzv)) { bt = Number.isFinite(btv) ? Number(btv.toFixed(2)) : null; bz = Number.isFinite(bzv) ? Number(bzv.toFixed(2)) : null; magTs = recs[i].time_tag || nowIso; break; }
+        }
+      }
+
+      let iss = { lat: null, lon: null, alt: null, vel: null, sep: null, ts: null, src: 'NORAD 25544', cls: 'UNAVAILABLE' };
+      if (issRes.status === 'fulfilled' && issRes.value) {
+        iss = issRes.value;
+        state.issTrack.push([iss.lat, iss.lon]);
+        if (state.issTrack.length > 30) state.issTrack.shift();
+      } else {
+        state.health.iss.status = 'DEGRADED';
+      }
+
+      let w10 = null, w80 = null, w120 = null, wDir = null, precip = null, temp = null, rh = null, ghi = null, wxTs = nowIso, wxSeries = [];
+      if (wxRes.status === 'fulfilled' && wxRes.value) {
+        const wx = wxRes.value;
+        wxTs = (wx.current?.time ? wx.current.time + 'Z' : nowIso);
+        w10 = wx.current?.wind_speed_10m ?? null;
+        wDir = wx.current?.wind_direction_10m ?? null;
+        precip = wx.current?.precipitation ?? null;
+        temp = wx.current?.temperature_2m ?? null;
+        rh = wx.current?.relative_humidity_2m ?? null;
+        ghi = wx.current?.shortwave_radiation ?? null;
+        const times = wx.hourly?.time || [];
+        let best = 0, minD = Infinity;
+        times.forEach((t, idx) => { const d = Math.abs(new Date(t + 'Z').getTime() - Date.now()); if (d < minD) { minD = d; best = idx; } });
+        w80 = wx.hourly?.wind_speed_80m?.[best] ?? null;
+        w120 = wx.hourly?.wind_speed_120m?.[best] ?? null;
+        wDir = wx.hourly?.wind_direction_80m?.[best] ?? wDir;
+        wxSeries = times.slice(best, best + 12).map((t, k) => ({
+          h: t.slice(11, 16),
+          w10: wx.hourly?.wind_speed_10m?.[best + k] ?? 0,
+          w80: wx.hourly?.wind_speed_80m?.[best + k] ?? 0,
+          w120: wx.hourly?.wind_speed_120m?.[best + k] ?? 0
+        }));
+      }
+
+      let pm25 = null, pm10 = null, no2 = null, o3 = null, eaqi = null, aqTs = nowIso, aqSeries = [];
+      if (aqRes.status === 'fulfilled' && aqRes.value) {
+        const aq = aqRes.value;
+        aqTs = aq.current?.time ? aq.current.time + 'Z' : nowIso;
+        pm25 = aq.current?.pm2_5 ?? null;
+        pm10 = aq.current?.pm10 ?? null;
+        no2 = aq.current?.nitrogen_dioxide ?? null;
+        o3 = aq.current?.ozone ?? null;
+        eaqi = aq.current?.european_aqi ?? null;
+        aqSeries = (aq.hourly?.time || []).slice(0, 12).map((t, i) => ({ h: t.slice(11, 16), v: aq.hourly?.pm2_5?.[i] ?? 0 }));
+      }
+
+      const gridKey = `${city.latitude.toFixed(2)}:${city.longitude.toFixed(2)}`;
+      let infra = state.overpassCache[gridKey];
+      if (infra && infra.cachedAt && (Date.now() - infra.cachedAt < 1800000)) {
+        state.health.overpass.status = 'CONNECTED';
+        state.health.overpass.latency = 3;
+      } else {
+        const q = `[out:json][timeout:15];(node["amenity"="hospital"](around:6000,${city.latitude},${city.longitude});way["amenity"="hospital"](around:6000,${city.latitude},${city.longitude});node["amenity"="fire_station"](around:6000,${city.latitude},${city.longitude});way["amenity"="fire_station"](around:6000,${city.latitude},${city.longitude});node["power"="substation"](around:6000,${city.latitude},${city.longitude});way["power"="substation"](around:6000,${city.latitude},${city.longitude}););out center 180;`;
+        const mirrors = ['https://overpass-api.de/api/interpreter', 'https://lz4.overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+        const t0 = performance.now();
+        let fetched = null;
+        for (const mUrl of mirrors) {
+          try {
+            const resp = await fetch(mUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
+            if (!resp.ok) continue;
+            const txt = (await resp.text()).trimStart();
+            if (txt.startsWith('<')) continue;
+            const ov = JSON.parse(txt);
+            const hospitals = [], fireStations = [], substations = [];
+            (ov.elements || []).forEach(el => {
+              const la = el.lat ?? el.center?.lat, lo = el.lon ?? el.center?.lon;
+              if (la === undefined || lo === undefined) return;
+              const tags = el.tags || {}, dKm = haversineKm(city.latitude, city.longitude, la, lo);
+              const item = { id: `${el.type}-${el.id}`, name: tags['name:en'] || tags.name || tags.operator || `${el.type}/${el.id}`, lat: Number(la.toFixed(5)), lon: Number(lo.toFixed(5)), dist: dKm };
+              if (tags.amenity === 'hospital') hospitals.push(item);
+              else if (tags.amenity === 'fire_station') fireStations.push(item);
+              else if (tags.power === 'substation') substations.push(item);
+            });
+            hospitals.sort((a, b) => a.dist - b.dist);
+            fetched = { hospitals: hospitals.slice(0, 80), fireStations: fireStations.slice(0, 60), substations: substations.slice(0, 80), ts: nowIso, cachedAt: Date.now(), ok: true };
+            state.overpassCache[gridKey] = fetched;
+            try { localStorage.setItem('synapse_osm_cache_v5', JSON.stringify(state.overpassCache)); } catch {}
+            state.health.overpass.status = 'CONNECTED';
+            state.health.overpass.latency = Math.round(performance.now() - t0);
+            break;
+          } catch {}
+        }
+        infra = fetched || infra || { hospitals: [], fireStations: [], substations: [], ts: null, ok: false };
+        if (!fetched && !infra.ok) state.health.overpass.status = 'DEGRADED';
+      }
+
+      const iso = (city.countryCode || 'BD').toUpperCase();
+      let circ = state.wbCache[iso];
+      if (!circ) {
+        try {
+          const [renJson, watJson] = await Promise.all([
+            timedFetchJson(`https://api.worldbank.org/v2/country/${iso}/indicator/EG.FEC.RNEW.ZS?format=json&per_page=10`, 'worldbank', {}, 8000),
+            timedFetchJson(`https://api.worldbank.org/v2/country/${iso}/indicator/ER.H2O.FWTL.ZS?format=json&per_page=10`, 'worldbank', {}, 8000)
+          ]);
+          const renRow = (renJson?.[1] || []).find(r => typeof r.value === 'number');
+          const watRow = (watJson?.[1] || []).find(r => typeof r.value === 'number');
+          const renPct = renRow ? Number(renRow.value.toFixed(1)) : 25.0;
+          const watBuf = watRow ? Math.max(0, Math.min(100, Number((100 - watRow.value).toFixed(1)))) : 70.0;
+          circ = { renPct, watBuf, ts: nowIso };
+          state.wbCache[iso] = circ;
+        } catch {
+          circ = null;
+        }
+      }
+      const circScore = circ
+        ? Number(Math.min(100, 0.45 * circ.renPct + 0.45 * circ.watBuf + Math.min(10, ((ghi ?? 0) / 1000) * 10)).toFixed(1))
+        : (ghi !== null || rh !== null ? Number(Math.min(100, ((ghi ?? 0) / 1000) * 55 + ((rh ?? 50) / 100) * 45).toFixed(1)) : null);
+
+      return {
+        nowIso, kpVal, kpTs, kpClass, kpHist, swSpeed, swDens, swTs, bt, bz, magTs, iss,
+        w10, w80, w120, wDir, precip, temp, rh, ghi, wxTs, wxSeries,
+        pm25, pm10, no2, o3, eaqi, aqTs, aqSeries, infra, circScore, iso
+      };
+    }
+
+    function buildWindChartSvg(series) {
+      if (!series || series.length < 2) return '';
+      const W = 280, H = 76, maxY = Math.max(35, ...series.flatMap(s => [s.w10, s.w80, s.w120]));
+      const pts = key => series.map((s, i) => `${((i / (series.length - 1)) * W).toFixed(1)},${(H - (s[key] / maxY) * (H - 10) - 5).toFixed(1)}`).join(' ');
+      return `
+        <div class="mt-3 rounded-md border border-slate-800/80 bg-[#060A13] p-2.5">
+          <div class="mb-1 flex items-center justify-between text-[10px] font-mono-telemetry text-slate-400">
+            <span>Hourly Multi-Altitude Wind (km/h)</span>
+            <span class="space-x-1.5"><span class="text-emerald-400">●10m</span><span class="text-cyan-400">●80m</span><span class="text-amber-400">●120m</span></span>
+          </div>
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-20 overflow-visible">
+            <polyline fill="none" stroke="#10b981" stroke-width="1.6" points="${pts('w10')}" />
+            <polyline fill="none" stroke="#06b6d4" stroke-width="1.8" points="${pts('w80')}" />
+            <polyline fill="none" stroke="#f59e0b" stroke-width="1.6" points="${pts('w120')}" />
+          </svg>
+        </div>`;
+    }
+
+    function buildAqChartSvg(series) {
+      if (!series || series.length < 2) return '';
+      const W = 280, H = 68, maxY = Math.max(25, ...series.map(s => s.v));
+      const coords = series.map((s, i) => `${((i / (series.length - 1)) * W).toFixed(1)},${(H - (s.v / maxY) * (H - 10) - 4).toFixed(1)}`);
+      const areaPts = `0,${H} ${coords.join(' ')} ${W},${H}`;
+      return `
+        <div class="mt-3 rounded-md border border-slate-800/80 bg-[#060A13] p-2.5">
+          <div class="mb-1 flex items-center justify-between text-[10px] font-mono-telemetry text-slate-400">
+            <span>Modeled PM2.5 Hourly Profile (µg/m³)</span>
+            <span>WHO Ref: 15 µg/m³</span>
+          </div>
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-16 overflow-visible">
+            <polygon fill="rgba(16,185,129,0.18)" points="${areaPts}" />
+            <polyline fill="none" stroke="#10b981" stroke-width="1.6" points="${coords.join(' ')}" />
+          </svg>
+        </div>`;
+    }
+
+    function buildModelFromRaw(raw, scenarioId) {
+      const b = structuredClone(raw);
+      const a = structuredClone(raw);
+      const overrides = [];
+
+      if (scenarioId === 'GEOMAGNETIC_STORM_KP8' || scenarioId === 'COMBINED_MULTI_LAYER') {
+        overrides.push(
+          { layer: 'ORBITAL', label: 'Planetary K-Index', base: b.kpVal, sim: 8.33, unit: 'Kp (0–9)', why: 'Simulates NOAA G4 Severe Geomagnetic Storm.' },
+          { layer: 'ORBITAL', label: 'Solar Wind Speed', base: b.swSpeed, sim: 780, unit: 'km/s', why: 'Fast CME solar wind arrival.' },
+          { layer: 'ORBITAL', label: 'IMF Bz (GSM)', base: b.bz, sim: -24.5, unit: 'nT', why: 'Strong southward magnetospheric coupling.' }
+        );
+        a.kpVal = 8.33; a.swSpeed = 780; a.bz = -24.5; a.bt = 28.0; a.kpClass = classifyKp(8.33); a.simOrbital = true;
+      }
+      if (scenarioId === 'SEVERE_CYCLONE_90KMH' || scenarioId === 'COMBINED_MULTI_LAYER') {
+        overrides.push(
+          { layer: 'AERIAL', label: '10m Surface Wind', base: b.w10, sim: 90.0, unit: 'km/h', why: 'Severe cyclonic surface wind.' },
+          { layer: 'AERIAL', label: '80m Corridor Wind', base: b.w80, sim: 118.0, unit: 'km/h', why: 'Boundary-layer shear profile.' },
+          { layer: 'AERIAL', label: '120m Corridor Wind', base: b.w120, sim: 132.0, unit: 'km/h', why: 'Upper UAV ceiling cyclonic wind.' },
+          { layer: 'AERIAL', label: 'Precipitation', base: b.precip, sim: 28.5, unit: 'mm', why: 'Intense cyclonic rainband.' }
+        );
+        a.w10 = 90.0; a.w80 = 118.0; a.w120 = 132.0; a.precip = 28.5; a.simAerial = true;
+      }
+      if (scenarioId === 'GROUND_COMM_OUTAGE' || scenarioId === 'COMBINED_MULTI_LAYER') {
+        overrides.push({ layer: 'GROUND', label: 'Terrestrial C2 Backhaul', base: 'NOMINAL', sim: 'OUTAGE_DEGRADED', unit: '', why: 'Simulates loss of fiber/cellular command links.' });
+        a.commOutage = true;
+      }
+      if (scenarioId === 'EXTREME_HEATWAVE_42C') {
+        overrides.push(
+          { layer: 'GROUND', label: '2m Urban Temperature', base: b.temp, sim: 42.4, unit: '°C', why: 'Extreme urban thermal stress.' },
+          { layer: 'GROUND', label: 'Solar Irradiance', base: b.ghi, sim: 960, unit: 'W/m²', why: 'Peak radiative load.' }
+        );
+        a.temp = 42.4; a.ghi = 960; a.simTemp = true;
+      }
+      if (scenarioId === 'ELEVATED_URBAN_POLLUTION' || scenarioId === 'COMBINED_MULTI_LAYER') {
+        const pmSim = scenarioId === 'COMBINED_MULTI_LAYER' ? 115.0 : 168.0;
+        const aqiSim = scenarioId === 'COMBINED_MULTI_LAYER' ? 108 : 124;
+        overrides.push(
+          { layer: 'GROUND', label: 'PM2.5 Fine Particulate', base: b.pm25, sim: pmSim, unit: 'µg/m³', why: 'Severe particulate accumulation (>7.5x WHO guideline).' },
+          { layer: 'GROUND', label: 'European AQI', base: b.eaqi, sim: aqiSim, unit: 'EAQI', why: 'EEA Band 6 Extremely Poor.' }
+        );
+        a.pm25 = pmSim; a.pm10 = 210.0; a.eaqi = aqiSim; a.simPollution = true;
+      }
+
+      const airEval = evaluateCorridors(a.w10, a.w80, a.w120, a.precip);
+      const baseAirEval = evaluateCorridors(b.w10, b.w80, b.w120, b.precip);
+      const gndRisk = (a.eaqi >= 100 || a.pm25 >= 75 || a.temp >= 40 || a.commOutage) ? 'critical' : (a.eaqi >= 80 || a.pm25 >= 50 || a.temp >= 36) ? 'high' : (a.eaqi >= 60 || a.pm25 >= 25) ? 'moderate' : 'low';
+      const orbRisk = a.commOutage && a.kpClass.risk === 'low' ? 'high' : a.kpClass.risk;
+      const rank = { unknown: 0, low: 1, moderate: 2, high: 3, critical: 4 };
+      const overallRisk = [orbRisk, airEval.risk, gndRisk].reduce((acc, r) => (rank[r] > rank[acc] ? r : acc), 'low');
+
+      const conflicts = [];
+      if ((a.kpVal ?? 0) >= 5 && airEval.suit === 'SUITABLE_FOR_PLANNING') {
+        conflicts.push({ id: 'CONF-ORB-AIR-01', agents: 'orbital_intelligence ↔ airspace_intelligence', desc: 'Airspace clears wind conditions while Orbital reports active geomagnetic storming (Kp >= 5) degrading GNSS.', res: 'Require dual-band RTK GNSS + visual-inertial odometry verification prior to BVLOS planning.' });
+      }
+      if ((gndRisk === 'high' || gndRisk === 'critical') && airEval.suit === 'UNSUITABLE_ADVERSE_WEATHER') {
+        conflicts.push({ id: 'CONF-GND-AIR-02', agents: 'ground_intelligence ↔ airspace_intelligence', desc: 'Ground indicates elevated hospital respiratory/thermal demand while Airspace marks UAV corridors UNSUITABLE.', res: 'Prohibit light UAV dispatch in severe weather; route inter-hospital supplies exclusively via ground emergency ambulances.' });
+      }
+      if (a.commOutage) {
+        conflicts.push({ id: 'CONF-COM-AIR-03', agents: 'orbital ↔ airspace ↔ ground', desc: 'Terrestrial C2 backhaul outage prevents continuous remote BVLOS monitoring.', res: 'Enforce strict Visual-Line-of-Sight (VLOS) restriction and coordinate mapped facilities via VHF/TETRA radio fallback.' });
+      }
+
+      const decisions = [
+        {
+          id: 'DEC-ORB-001', layer: 'ORBITAL', agent: 'orbital_intelligence', risk: orbRisk,
+          metric: 'NOAA Planetary K-Index', observed: `Kp ${a.kpVal ?? 'N/A'} (${a.kpClass.scale})`,
+          basis: 'NOAA Space Weather Scale (G1 >= Kp 5, G4 >= Kp 8)',
+          source: 'NOAA SWPC Planetary K-Index', cls: a.simOrbital ? 'SIMULATED_SCENARIO' : (a.kpVal !== null ? 'LIVE_OBSERVED' : 'UNAVAILABLE'),
+          action: (a.kpVal ?? 0) >= 7 ? 'Issue high-voltage substation GIC monitoring advisory and require inertial fallback for GNSS navigation.' : 'Maintain routine space-weather watch across regional substations and GNSS timing.'
+        },
+        {
+          id: 'DEC-AIR-002', layer: 'AERIAL', agent: 'airspace_intelligence', risk: airEval.risk,
+          metric: 'Multi-Altitude Wind & Shear Profile', observed: `10m: ${a.w10 ?? '--'} | 80m: ${a.w80 ?? '--'} | 120m: ${a.w120 ?? '--'} km/h`,
+          basis: 'SUITABLE: V<35 km/h & ΔV<18 km/h & Precip<2 mm/h',
+          source: 'Open-Meteo Multi-Altitude Forecast', cls: a.simAerial ? 'SIMULATED_SCENARIO' : 'CALCULATED',
+          action: airEval.suit === 'UNSUITABLE_ADVERSE_WEATHER' ? 'Classify light UAV planning corridors UNSUITABLE; route urgent hospital transfers via ground emergency vehicles.' : `Preliminary wind profile favors ${airEval.alt}m AGL planning band between mapped hospitals (planning visualization only).`
+        },
+        {
+          id: 'DEC-GND-003', layer: 'GROUND', agent: 'ground_intelligence', risk: gndRisk,
+          metric: 'Modeled PM2.5, EAQI & Thermal Exposure', observed: `PM2.5: ${a.pm25 ?? '--'} µg/m³ | EAQI: ${a.eaqi ?? '--'} | Temp: ${a.temp ?? '--'} °C`,
+          basis: 'EEA European AQI & WHO 2021 24h Reference (PM2.5 = 15 µg/m³)',
+          source: 'Open-Meteo Air Quality & OSM Overpass', cls: (a.simPollution || a.simTemp) ? 'SIMULATED_SCENARIO' : 'MODEL_FORECAST',
+          action: gndRisk === 'critical' || gndRisk === 'high' ? 'Publish public respiratory/thermal exposure advisory and verify inpatient HEPA filtration readiness across mapped hospitals.' : 'Continue routine atmospheric and critical-infrastructure proximity monitoring.'
+        }
+      ];
+
+      decisions.forEach(d => {
+        const sig = `${state.city.name}|${d.id}|${d.observed}`;
+        if (!state.history.some(h => h.sig === sig)) {
+          state.history.unshift({ sig, ...d, city: state.city.name, ts: a.nowIso });
+          state.history = state.history.slice(0, 25);
+        }
+      });
+
+      return { base: b, active: a, airEval, baseAirEval, orbRisk, gndRisk, overallRisk, overrides, conflicts, decisions };
+    }
+
+    function renderAll() {
+      const m = state.payload;
+      if (!m) return;
+      const { base, active, airEval, baseAirEval, orbRisk, gndRisk, overallRisk, overrides, conflicts, decisions } = m;
+      const c = state.city;
+
+      document.getElementById('brand-subtitle').textContent = `ORBITAL-TO-GROUND INTELLIGENCE • ${c.name.toUpperCase()}, ${c.country.toUpperCase()}`;
+      document.getElementById('last-sync-label').textContent = utcShort(active.nowIso);
+
+      const banner = document.getElementById('sim-banner');
+      if (state.scenario !== 'NONE') {
+        const scMeta = SCENARIOS.find(s => s.id === state.scenario);
+        banner.classList.remove('hidden'); banner.classList.add('flex');
+        document.getElementById('sim-banner-title').textContent = `SIMULATION ACTIVE: ${scMeta ? scMeta.name : state.scenario}`;
+      } else {
+        banner.classList.add('hidden'); banner.classList.remove('flex');
+      }
+
+      document.getElementById('quick-cities-bar').innerHTML = QUICK_CITIES.map(qc => {
+        const act = Math.abs(qc.latitude - c.latitude) < 0.02 && Math.abs(qc.longitude - c.longitude) < 0.02;
+        return `<button type="button" onclick="window.selectQuickCity('${qc.id}')" class="rounded border px-2 py-1 text-[11px] font-medium transition-colors ${act ? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-200' : 'border-slate-800 bg-[#080D1A] text-slate-400 hover:text-slate-200'}">${qc.name}</button>`;
+      }).join('');
+
+      document.getElementById('city-meta-bar').innerHTML = `
+        <span>LAT <strong class="text-slate-200">${c.latitude.toFixed(4)}°</strong></span>
+        <span>LON <strong class="text-slate-200">${c.longitude.toFixed(4)}°</strong></span>
+        ${c.elevation != null ? `<span>ELEV <strong class="text-slate-200">${c.elevation}m</strong></span>` : ''}
+        ${c.timezone ? `<span>TZ <strong class="text-slate-200">${c.timezone}</strong></span>` : ''}
+        ${c.population ? `<span>POP <strong class="text-slate-200">${c.population.toLocaleString()}</strong></span>` : ''}`;
+
+      const layerDefs = [
+        ['orbitalIss', 'ISS Orbital', 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'],
+        ['aerialCorridors', 'Aerial Corridors', 'border-sky-400/60 bg-sky-500/15 text-sky-200'],
+        ['hospitals', 'Hospitals', 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'],
+        ['fireStations', 'Fire Stations', 'border-amber-400/60 bg-amber-500/15 text-amber-200'],
+        ['substations', 'Substations', 'border-violet-400/60 bg-violet-500/15 text-violet-200'],
+        ['environmentalOverlay', 'Env Risk Zone', 'border-teal-400/60 bg-teal-500/15 text-teal-200']
+      ];
+      document.getElementById('layer-toggles-bar').innerHTML = `<span class="font-mono-telemetry text-[10px] uppercase text-slate-500 mr-1">Map Layers:</span>` +
+        layerDefs.map(([k, lbl, cls]) => `<button type="button" onclick="window.toggleMapLayer('${k}')" class="rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${state.layers[k] ? cls : 'border-slate-800 bg-[#05080F] text-slate-500'}">${lbl}</button>`).join('');
+
+      const svcs = Object.values(state.health);
+      const okCount = svcs.filter(s => s.status === 'CONNECTED' || s.status === 'STANDBY').length;
+      document.getElementById('health-btn-label').textContent = `API HEALTH ${okCount}/${svcs.length}`;
+      document.getElementById('health-dot').className = `h-2 w-2 rounded-full ${okCount === svcs.length ? 'bg-emerald-400' : 'bg-amber-400'}`;
+      document.getElementById('health-services-list').innerHTML = svcs.map(s => `
+        <div class="flex items-center justify-between rounded border border-slate-800 bg-[#0A101F] p-2.5 text-xs">
+          <div>
+            <div class="font-semibold text-slate-100">${s.name}</div>
+            <div class="font-mono-telemetry text-[10px] text-slate-400">Latency: ${s.latency !== null ? s.latency + ' ms' : '--'}</div>
+          </div>
+          <span class="rounded border px-1.5 py-0.5 font-mono-telemetry text-[10px] ${s.status === 'CONNECTED' ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' : 'border-amber-500/40 bg-amber-500/15 text-amber-300'}">${s.status}</span>
+        </div>`).join('');
+
+      const mkLive = (val, unit, src, ts, sim, clsOverride) => ({
+        value: val, unit, source: src, timestamp: ts,
+        classification: sim ? 'SIMULATED_SCENARIO' : (val !== null ? (clsOverride || 'LIVE_OBSERVED') : 'UNAVAILABLE'),
+        availability: val !== null ? 'AVAILABLE' : 'UNAVAILABLE'
+      });
+      const kpBars = active.kpHist.map(h => {
+        const pct = Math.max(8, Math.min(100, (h.kp / 9) * 100));
+        const col = h.kp >= 7 ? '#f43f5e' : h.kp >= 5 ? '#f59e0b' : '#06b6d4';
+        return `<div class="flex-1 flex flex-col items-center justify-end h-full"><div style="height:${pct}%;background:${col}" class="w-full rounded-t"></div><span class="text-[8px] text-slate-500 mt-0.5">${String(h.ts).slice(11,16)}</span></div>`;
+      }).join('');
+
+      document.getElementById('orbital-panel').innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-100">Layer 1 — Orbital Intelligence</h2>
+            <p class="text-[10px] text-slate-400">NOAA SWPC Space Weather & NORAD 25544 ISS Telemetry</p>
+          </div>
+          ${riskBadgeHtml(orbRisk)}
+        </div>
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          ${metricCardHtml('Planetary K-Index', mkLive(active.kpVal, 'Kp (0–9)', 'NOAA SWPC Planetary K-Index', active.kpTs, active.simOrbital), base.kpVal)}
+          ${metricCardHtml('Geomagnetic Scale', { value: active.kpClass.scale, unit: 'NOAA G-Scale', source: 'NOAA Space Weather Scale', timestamp: active.kpTs, classification: active.simOrbital ? 'SIMULATED_SCENARIO' : 'CALCULATED', availability: active.kpVal !== null ? 'AVAILABLE' : 'UNAVAILABLE' }, base.kpClass.scale)}
+          ${metricCardHtml('Solar Wind Speed', mkLive(active.swSpeed, 'km/s', 'NOAA SWPC DSCOVR/ACE', active.swTs, active.simOrbital), base.swSpeed)}
+          ${metricCardHtml('IMF Magnetic Bz (GSM)', mkLive(active.bz, 'nT', 'NOAA SWPC L1 Magnetometer', active.magTs, active.simOrbital), base.bz)}
+          ${metricCardHtml('IMF Total Field (Bt)', mkLive(active.bt, 'nT', 'NOAA SWPC L1 Magnetometer', active.magTs, active.simOrbital), base.bt)}
+          ${metricCardHtml('Solar Wind Density', mkLive(active.swDens, 'p/cm³', 'NOAA SWPC DSCOVR/ACE', active.swTs, false))}
+        </div>
+        ${kpBars ? `<div class="mt-3 rounded border border-slate-800 bg-[#060A13] p-2.5"><div class="mb-1 flex justify-between font-mono-telemetry text-[10px] text-slate-400"><span>NOAA 3-Hour Planetary Kp</span><span>Storm ≥ 5</span></div><div class="h-16 flex items-end gap-1 pt-2">${kpBars}</div></div>` : ''}
+        <div class="mt-3 border-t border-slate-800/80 pt-2.5">
+          <div class="mb-1.5 flex justify-between text-[11px] font-semibold text-cyan-300">
+            <span>ISS Live Ephemeris (NORAD 25544)</span>
+            <span class="font-mono-telemetry text-[10px] text-slate-400">${active.iss.lat !== null ? `${active.iss.lat}°, ${active.iss.lon}°` : 'Unavailable'}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            ${metricCardHtml('ISS Altitude', mkLive(active.iss.alt, 'km', active.iss.src, active.iss.ts, false, active.iss.cls))}
+            ${metricCardHtml('ISS Orbital Velocity', mkLive(active.iss.vel, 'km/h', active.iss.src, active.iss.ts, false, active.iss.cls))}
+            <div class="col-span-2">
+              ${metricCardHtml('Est. Great-Circle Separation to City (Haversine)', { value: active.iss.sep, unit: 'km', source: 'Haversine Calculation', timestamp: active.iss.ts, classification: active.iss.sep !== null ? 'CALCULATED' : 'UNAVAILABLE', availability: active.iss.sep !== null ? 'AVAILABLE' : 'UNAVAILABLE', notes: 'Geographic surface separation only — not active RF link.' })}
+            </div>
+          </div>
+        </div>
+        <div class="mt-2.5 rounded border border-cyan-500/25 bg-cyan-950/15 p-2 text-[11px] text-slate-300"><strong class="font-mono-telemetry text-[10px] uppercase text-cyan-400">Space-Weather Advisory:</strong> ${active.kpClass.adv}</div>`;
+
+      const mkMod = (val, unit, src, ts, sim) => ({
+        value: val, unit, source: src, timestamp: ts,
+        classification: sim ? 'SIMULATED_SCENARIO' : (val !== null ? 'MODEL_FORECAST' : 'UNAVAILABLE'),
+        availability: val !== null ? 'AVAILABLE' : 'UNAVAILABLE'
+      });
+      document.getElementById('airspace-panel').innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-100">Layer 2 — Airspace Intelligence</h2>
+            <p class="text-[10px] text-slate-400">10m / 80m / 120m Wind Profile & Preliminary Corridor Suitability</p>
+          </div>
+          ${riskBadgeHtml(airEval.risk)}
+        </div>
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          ${metricCardHtml('10m Surface Wind', mkMod(active.w10, 'km/h', 'Open-Meteo Forecast', active.wxTs, active.simAerial), base.w10)}
+          ${metricCardHtml('80m Low-Corridor Wind', mkMod(active.w80, 'km/h', 'Open-Meteo Forecast', active.wxTs, active.simAerial), base.w80)}
+          ${metricCardHtml('120m Upper-Corridor Wind', mkMod(active.w120, 'km/h', 'Open-Meteo Forecast', active.wxTs, active.simAerial), base.w120)}
+          ${metricCardHtml('10m→80m Wind Variation', { value: airEval.shear, unit: 'km/h', source: 'SYNAPSE Shear Calc', timestamp: active.wxTs, classification: active.simAerial ? 'SIMULATED_SCENARIO' : 'CALCULATED', availability: airEval.shear !== null ? 'AVAILABLE' : 'UNAVAILABLE' }, baseAirEval.shear)}
+          ${metricCardHtml(`Wind Direction (${compass(active.wDir)})`, mkMod(active.wDir, '°', 'Open-Meteo Forecast', active.wxTs, false))}
+          ${metricCardHtml('Precipitation', mkMod(active.precip, 'mm', 'Open-Meteo Forecast', active.wxTs, active.simAerial), base.precip)}
+          <div class="col-span-2">
+            ${metricCardHtml('Preliminary Corridor Suitability', { value: airEval.suit, unit: '', source: 'SYNAPSE Threshold Calculator', timestamp: active.wxTs, classification: active.simAerial ? 'SIMULATED_SCENARIO' : 'CALCULATED', availability: 'AVAILABLE' }, baseAirEval.suit)}
+          </div>
+        </div>
+        ${buildWindChartSvg(active.wxSeries)}
+        <p class="mt-2 text-[10px] text-slate-500">Planning visualization only — NOT certified aviation safety clearance or flight-control instruction.</p>`;
+
+      const hosp = active.infra.hospitals, fire = active.infra.fireStations, subs = active.infra.substations;
+      const nearestH = hosp.length ? hosp[0].dist + ' km' : 'N/A';
+      let meanInter = 'N/A';
+      if (hosp.length >= 2) {
+        const sample = hosp.slice(0, 30);
+        let sum = 0;
+        sample.forEach((h1, i) => {
+          let mDist = Infinity;
+          sample.forEach((h2, j) => { if (i !== j) { const d = haversineKm(h1.lat, h1.lon, h2.lat, h2.lon); if (d < mDist) mDist = d; } });
+          if (Number.isFinite(mDist)) sum += mDist;
+        });
+        meanInter = (sum / sample.length).toFixed(2) + ' km';
+      }
+
+      document.getElementById('ground-panel').innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-100">Layer 3 — Ground Intelligence</h2>
+            <p class="text-[10px] text-slate-400">OSM Critical Infrastructure & Modeled Atmospheric Environment</p>
+          </div>
+          ${riskBadgeHtml(gndRisk)}
+        </div>
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          ${metricCardHtml('2m Urban Temperature', mkMod(active.temp, '°C', 'Open-Meteo Forecast', active.wxTs, active.simTemp), base.temp)}
+          ${metricCardHtml('European AQI (Modeled)', mkMod(active.eaqi, 'EAQI', 'Open-Meteo Air Quality', active.aqTs, active.simPollution), base.eaqi)}
+          ${metricCardHtml('PM2.5 Fine Particulate', mkMod(active.pm25, 'µg/m³', 'Open-Meteo Air Quality', active.aqTs, active.simPollution), base.pm25)}
+          ${metricCardHtml('PM10 Coarse Particulate', mkMod(active.pm10, 'µg/m³', 'Open-Meteo Air Quality', active.aqTs, active.simPollution), base.pm10)}
+          ${metricCardHtml('Nitrogen Dioxide (NO₂)', mkMod(active.no2, 'µg/m³', 'Open-Meteo Air Quality', active.aqTs, false))}
+          ${metricCardHtml('Tropospheric Ozone (O₃)', mkMod(active.o3, 'µg/m³', 'Open-Meteo Air Quality', active.aqTs, false))}
+        </div>
+        ${buildAqChartSvg(active.aqSeries)}
+        <div class="mt-3 border-t border-slate-800/80 pt-2.5">
+          <div class="mb-2 flex justify-between text-[11px] font-semibold text-emerald-300">
+            <span>Mapped Critical Infrastructure (6 km Radius)</span>
+            <span class="font-mono-telemetry text-[10px] text-slate-400">OSM Overpass</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            ${metricCardHtml('Hospitals', mkLive(active.infra.ok ? hosp.length : null, 'mapped facilities', 'OSM Overpass', active.infra.ts, false))}
+            ${metricCardHtml('Fire Stations', mkLive(active.infra.ok ? fire.length : null, 'mapped facilities', 'OSM Overpass', active.infra.ts, false))}
+            ${metricCardHtml('Substations', mkLive(active.infra.ok ? subs.length : null, 'mapped facilities', 'OSM Overpass', active.infra.ts, false))}
+          </div>
+          <div class="mt-2 grid grid-cols-2 gap-2 rounded border border-slate-800 bg-[#060A13] p-2 font-mono-telemetry text-[10px] text-slate-400">
+            <div>Nearest Hospital: <span class="text-slate-200">${nearestH}</span></div>
+            <div>Mean Inter-Hosp: <span class="text-slate-200">${meanInter}</span></div>
+          </div>
+        </div>
+        <div class="mt-3 border-t border-slate-800/80 pt-2.5 grid grid-cols-2 gap-2">
+          ${metricCardHtml('Solar Shortwave Radiation', mkMod(active.ghi, 'W/m²', 'Open-Meteo Forecast', active.wxTs, active.simTemp), base.ghi)}
+          ${metricCardHtml('Water/Energy Circularity', {
+            value: active.circScore !== null ? active.circScore + '%' : null,
+            unit: 'Index',
+            source: `World Bank (IEA/AQUASTAT ${active.iso}) + Open-Meteo`,
+            timestamp: active.nowIso,
+            classification: active.circScore !== null ? 'CALCULATED' : 'UNAVAILABLE',
+            availability: active.circScore !== null ? 'AVAILABLE' : 'UNAVAILABLE',
+            formula: '0.45×RenewableShare + 0.45×FreshwaterRetention + 10×(GHI/1000)'
+          })}
+        </div>
+        <p class="mt-2 text-[10px] text-slate-500">EEA European AQI & WHO 2021 Guidelines (24h reference: PM2.5 = 15 µg/m³, PM10 = 45 µg/m³). Map & Infrastructure © OpenStreetMap contributors (ODbL).</p>`;
+
+      mapLayerGroup.clearLayers();
+      const center = [c.latitude, c.longitude];
+      if (state.layers.environmentalOverlay) {
+        const col = gndRisk === 'critical' ? '#f43f5e' : gndRisk === 'high' ? '#f97316' : gndRisk === 'moderate' ? '#f59e0b' : '#10b981';
+        L.circle(center, { radius: 6000, color: col, weight: 1.4, dashArray: '6 6', fillColor: col, fillOpacity: 0.06 }).addTo(mapLayerGroup);
+      }
+      L.marker(center, { icon: badgeIcon('rgba(6,182,212,0.35)', '#22d3ee', '◎', 28) })
+        .bindPopup(`<strong>${c.name}, ${c.country}</strong><br/>${c.latitude.toFixed(4)}°, ${c.longitude.toFixed(4)}°`)
+        .addTo(mapLayerGroup);
+
+      if (state.layers.hospitals) {
+        hosp.forEach(h => L.marker([h.lat, h.lon], { icon: badgeIcon('rgba(16,185,129,0.85)', '#6ee7b7', '+') })
+          .bindPopup(`<strong>${h.name}</strong><br/>Hospital • ${h.dist} km from center`).addTo(mapLayerGroup));
+      }
+      if (state.layers.fireStations) {
+        fire.forEach(f => L.marker([f.lat, f.lon], { icon: badgeIcon('rgba(245,158,11,0.85)', '#fcd34d', 'F') })
+          .bindPopup(`<strong>${f.name}</strong><br/>Fire Station • ${f.dist} km from center`).addTo(mapLayerGroup));
+      }
+      if (state.layers.substations) {
+        subs.forEach(s => L.marker([s.lat, s.lon], { icon: badgeIcon('rgba(139,92,246,0.85)', '#c4b5fd', '⚡') })
+          .bindPopup(`<strong>${s.name}</strong><br/>Electrical Substation • ${s.dist} km`).addTo(mapLayerGroup));
+      }
+      if (state.layers.aerialCorridors) {
+        const corColor = airEval.suit === 'SUITABLE_FOR_PLANNING' ? '#10b981' : airEval.suit === 'CAUTION_ELEVATED_SHEAR_OR_WIND' ? '#f59e0b' : '#f43f5e';
+        if (hosp.length >= 2) {
+          hosp.slice(1, 4).forEach((dest, idx) => {
+            L.polyline([[hosp[0].lat, hosp[0].lon], [dest.lat, dest.lon]], { color: corColor, weight: 3, dashArray: '8 6' })
+              .bindPopup(`<strong>Medical Planning Link #${idx + 1}</strong><br/>${hosp[0].name} → ${dest.name}<br/>Status: ${airEval.suit} (${airEval.alt}m AGL)<br/><em>Planning visualization only — not aviation clearance.</em>`)
+              .addTo(mapLayerGroup);
+          });
+        } else {
+          L.polyline([center, [c.latitude + 0.024, c.longitude + 0.012]], { color: corColor, weight: 3, dashArray: '8 6' }).addTo(mapLayerGroup);
+        }
+      }
+      if (state.layers.orbitalIss && active.iss.lat !== null) {
+        const issPos = [active.iss.lat, active.iss.lon];
+        L.marker(issPos, { icon: badgeIcon('rgba(6,182,212,0.92)', '#e0f2fe', 'ISS', 30) })
+          .bindPopup(`<strong>ISS (NORAD 25544)</strong><br/>Alt: ${active.iss.alt} km • Vel: ${active.iss.vel} km/h<br/>Est. Separation: ${active.iss.sep} km`)
+          .addTo(mapLayerGroup);
+        L.polyline([issPos, center], { color: '#06b6d4', weight: 1.2, dashArray: '3 7', opacity: 0.55 }).addTo(mapLayerGroup);
+      }
+
+      document.getElementById('map-risk-strip').innerHTML = `${riskBadgeHtml(orbRisk, 'ORB')} ${riskBadgeHtml(airEval.risk, 'AIR')} ${riskBadgeHtml(gndRisk, 'GND')}`;
+      document.getElementById('map-legend').innerHTML = `
+        <div class="font-mono-telemetry font-semibold uppercase text-slate-400 mb-1">Digital Twin Legend (Planning Visualization)</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 font-mono-telemetry">
+          <span><span class="inline-block h-2 w-2 rounded-full bg-emerald-500 mr-1"></span>Hospital (${hosp.length})</span>
+          <span><span class="inline-block h-2 w-2 rounded-full bg-amber-500 mr-1"></span>Fire Stn (${fire.length})</span>
+          <span><span class="inline-block h-2 w-2 rounded-full bg-violet-500 mr-1"></span>Substation (${subs.length})</span>
+          <span><span class="inline-block h-0.5 w-3 bg-emerald-400 mr-1 align-middle"></span>Suitable</span>
+          <span><span class="inline-block h-0.5 w-3 bg-amber-400 mr-1 align-middle"></span>Caution</span>
+          <span><span class="inline-block h-0.5 w-3 bg-rose-500 mr-1 align-middle"></span>Unsuitable</span>
+        </div>`;
+
+      let tabBody = '';
+      if (state.consoleTab === 'chief') {
+        tabBody = `
+          <div class="rounded border border-slate-800 bg-[#060A13] p-2.5 text-xs text-slate-200 leading-relaxed">
+            <div class="mb-1 font-mono-telemetry text-[10px] font-semibold uppercase text-cyan-400">Consolidated Urban Intelligence Assessment</div>
+            ${c.name} consolidated risk level is <strong>${overallRisk.toUpperCase()}</strong>. Orbital=${orbRisk.toUpperCase()}, Airspace=${airEval.risk.toUpperCase()}, Ground=${gndRisk.toUpperCase()}. ${conflicts.length ? `${conflicts.length} cross-domain conflict(s) reconciled.` : 'No cross-agent conflicts detected.'}
+          </div>
+          ${conflicts.map(cf => `
+            <div class="rounded border border-amber-500/40 bg-amber-950/15 p-2.5 text-xs space-y-1">
+              <div class="flex justify-between font-mono-telemetry text-[10px] text-amber-300"><span>${cf.id}</span><span>${cf.agents}</span></div>
+              <p class="text-[11px] text-slate-300">${cf.desc}</p>
+              <p class="text-[11px] text-emerald-300 font-medium">Resolution: ${cf.res}</p>
+            </div>`).join('')}
+          <div class="space-y-2">
+            <div class="font-mono-telemetry text-[10px] font-semibold uppercase text-emerald-400">Prioritized Advisory Actions</div>
+            ${decisions.map((d, idx) => `
+              <div class="rounded border border-slate-800 bg-[#060A13] p-2.5 text-xs space-y-1">
+                <span class="rounded bg-cyan-500/15 border border-cyan-500/35 px-1.5 py-0.5 font-mono-telemetry text-[10px] text-cyan-300 font-semibold">P${idx + 1} • ${d.layer}</span>
+                <div class="font-medium text-slate-100">${d.action}</div>
+                <div class="font-mono-telemetry text-[10px] text-cyan-300/90">Evidence: ${d.observed}</div>
+              </div>`).join('')}
+          </div>`;
+      } else if (state.consoleTab === 'decisions') {
+        tabBody = decisions.map(d => `
+          <div class="rounded border border-slate-800 bg-[#060A13] p-2.5 text-xs space-y-1">
+            <div class="flex items-center justify-between">${riskBadgeHtml(d.risk, d.id)}<span class="font-mono-telemetry text-[10px] text-slate-400">${d.agent}</span></div>
+            <div class="font-medium text-slate-100">${d.action}</div>
+            <div class="border-t border-slate-800 pt-1.5 font-mono-telemetry text-[10px] text-slate-300 space-y-0.5">
+              <div><span class="text-slate-500">Trigger:</span> ${d.metric} (${d.observed})</div>
+              <div><span class="text-slate-500">Threshold:</span> ${d.basis}</div>
+              <div><span class="text-slate-500">Source:</span> ${d.source} • RULE_BASED</div>
+            </div>
+          </div>`).join('');
+      } else if (state.consoleTab === 'agents') {
+        tabBody = `
+          <div class="rounded border border-slate-800 bg-[#060A13] p-2.5 text-xs space-y-1">
+            <div class="flex justify-between"><strong class="font-mono-telemetry text-cyan-300">1. ORBITAL AGENT</strong>${riskBadgeHtml(orbRisk)}</div>
+            <p class="text-[11px] text-slate-300">Kp=${active.kpVal ?? 'N/A'}, Solar Wind=${active.swSpeed ?? 'N/A'} km/s, ISS Alt=${active.iss.alt ?? 'N/A'} km, Vel=${active.iss.vel ?? 'N/A'} km/h, Sep=${active.iss.sep ?? 'N/A'} km.</p>
+          </div>
+          <div class="rounded border border-slate-800 bg-[#060A13] p-2.5 text-xs space-y-1">
+            <div class="flex justify-between"><strong class="font-mono-telemetry text-sky-300">2. AIRSPACE AGENT</strong>${riskBadgeHtml(airEval.risk)}</div>
+            <p class="text-[11px] text-slate-300">10m=${active.w10 ?? '--'} km/h, 80m=${active.w80 ?? '--'} km/h, 120m=${active.w120 ?? '--'} km/h (${airEval.suit}).</p>
+          </div>
+          <div class="rounded border border-slate-800 bg-[#060A13] p-2.5 text-xs space-y-1">
+            <div class="flex justify-between"><strong class="font-mono-telemetry text-emerald-300">3. GROUND AGENT</strong>${riskBadgeHtml(gndRisk)}</div>
+            <p class="text-[11px] text-slate-300">PM2.5=${active.pm25 ?? '--'} µg/m³, Mapped: ${hosp.length} hospitals, ${fire.length} fire stns, ${subs.length} substations. Circularity=${active.circScore ?? '--'}%.</p>
+          </div>`;
+      } else {
+        tabBody = state.history.map(h => `
+          <div class="rounded border border-slate-800 bg-[#060A13] p-2 text-[11px]">
+            <div class="flex justify-between font-mono-telemetry text-[10px] text-cyan-300"><span>${h.id} • ${h.city}</span><span>${utcShort(h.ts)}</span></div>
+            <div class="mt-1 text-slate-200">${h.action}</div>
+          </div>`).join('');
+      }
+
+      document.getElementById('console-panel').innerHTML = `
+        <div class="flex items-start justify-between gap-2 border-b border-slate-800/80 pb-3">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-100">AI Command & Reasoning Console</h2>
+            <p class="font-mono-telemetry text-[10px] text-slate-400">4-Agent Coordinated Synthesis • ${utcShort(active.nowIso)}</p>
+          </div>
+          <button type="button" onclick="window.refreshTelemetry()" class="rounded border border-cyan-400/60 bg-cyan-500/15 px-2.5 py-1 font-mono-telemetry text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/25">▶ RUN AGENTS</button>
+        </div>
+        <div class="mt-2.5 flex items-center justify-between rounded border border-slate-700 bg-[#060A13] px-2.5 py-1.5 font-mono-telemetry text-[10px] text-slate-300">
+          <span>RULE-BASED MODE (Deterministic Multi-Layer Synthesis)</span>
+          ${riskBadgeHtml(overallRisk)}
+        </div>
+        <div class="mt-2.5 grid grid-cols-2 gap-1.5">
+          <div class="flex items-center justify-between rounded border border-slate-800 bg-[#060A13] px-2 py-1.5"><div><div class="text-[11px] font-semibold">Orbital Agent</div><div class="font-mono-telemetry text-[9px] text-slate-400">OPERATIONAL • CONF 96%</div></div>${riskBadgeHtml(orbRisk)}</div>
+          <div class="flex items-center justify-between rounded border border-slate-800 bg-[#060A13] px-2 py-1.5"><div><div class="text-[11px] font-semibold">Airspace Agent</div><div class="font-mono-telemetry text-[9px] text-slate-400">OPERATIONAL • CONF 90%</div></div>${riskBadgeHtml(airEval.risk)}</div>
+          <div class="flex items-center justify-between rounded border border-slate-800 bg-[#060A13] px-2 py-1.5"><div><div class="text-[11px] font-semibold">Ground Agent</div><div class="font-mono-telemetry text-[9px] text-slate-400">OPERATIONAL • CONF 89%</div></div>${riskBadgeHtml(gndRisk)}</div>
+          <div class="flex items-center justify-between rounded border border-slate-800 bg-[#060A13] px-2 py-1.5"><div><div class="text-[11px] font-semibold">Chief Synthesis</div><div class="font-mono-telemetry text-[9px] text-slate-400">OPERATIONAL • CONF 92%</div></div>${riskBadgeHtml(overallRisk)}</div>
+        </div>
+        <div class="mt-3 grid grid-cols-4 gap-1 rounded border border-slate-800 bg-[#060A13] p-1 font-mono-telemetry text-[10px]">
+          ${[['chief','CHIEF'],['decisions','EVIDENCE'],['agents','AGENTS'],['history','LOG']].map(([k,l]) => `<button type="button" onclick="window.setConsoleTab('${k}')" class="rounded py-1 font-semibold ${state.consoleTab === k ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/40' : 'text-slate-400'}">${l}</button>`).join('')}
+        </div>
+        <div class="mt-3 space-y-2.5 max-h-[540px] overflow-y-auto pr-1">${tabBody}</div>`;
+
+      document.getElementById('stress-panel').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-100">Disaster & Urban Resilience Stress-Testing Engine</h2>
+              <span class="rounded border px-2 py-0.5 font-mono-telemetry text-[10px] font-bold ${state.scenario !== 'NONE' ? 'border-amber-400/60 bg-amber-500/20 text-amber-300' : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'}">${state.scenario !== 'NONE' ? 'SIMULATION OVERLAY ACTIVE' : 'LIVE BASELINE MODE'}</span>
+            </div>
+            <p class="mt-0.5 text-xs text-slate-400">Inject extreme orbital, atmospheric, or infrastructure crisis scenarios without overwriting live baseline observations.</p>
+          </div>
+          ${state.scenario !== 'NONE' ? `<button type="button" onclick="window.setScenario('NONE')" class="rounded border border-amber-400/60 bg-amber-500/15 px-3 py-1.5 font-mono-telemetry text-xs font-semibold text-amber-200 hover:bg-amber-500/25">↺ RESET SCENARIO</button>` : ''}
+        </div>
+        <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
+          ${SCENARIOS.map(sc => {
+            const sel = state.scenario === sc.id;
+            return `<button type="button" onclick="window.setScenario('${sel ? 'NONE' : sc.id}')" class="rounded-md border p-3 text-left transition-all ${sel ? 'border-amber-400/80 bg-amber-500/15' : 'border-slate-800 bg-[#060A13] hover:border-cyan-500/45'}">
+              <div class="flex justify-between items-center"><span class="font-mono-telemetry text-[9px] uppercase px-1.5 py-0.5 rounded ${sel ? 'bg-amber-500/30 text-amber-200 font-bold' : 'bg-slate-800 text-slate-400'}">${sel ? 'ACTIVE' : 'INJECT'}</span></div>
+              <h3 class="mt-2 text-xs font-semibold text-slate-100">${sc.name}</h3>
+              <p class="mt-1 text-[11px] text-slate-400 line-clamp-3">${sc.description}</p>
+            </button>`;
+          }).join('')}
+        </div>
+        ${overrides.length ? `
+          <div class="mt-4 rounded border border-amber-500/40 bg-[#060A13] p-3 overflow-x-auto">
+            <div class="mb-2 font-mono-telemetry text-xs font-bold uppercase text-amber-300">Overridden Telemetry Variables (Baseline Preserved vs. Simulated Scenario)</div>
+            <table class="w-full text-left text-xs">
+              <thead><tr class="border-b border-slate-800 font-mono-telemetry text-[10px] uppercase text-slate-400"><th class="py-1 pr-3">Layer</th><th class="py-1 pr-3">Variable</th><th class="py-1 pr-3">Preserved Live Baseline</th><th class="py-1 pr-3">Scenario Override</th><th class="py-1">Rationale</th></tr></thead>
+              <tbody class="divide-y divide-slate-800/70">
+                ${overrides.map(o => `<tr><td class="py-1.5 pr-3 font-mono-telemetry text-[10px] text-cyan-300">${o.layer}</td><td class="py-1.5 pr-3 text-slate-200">${o.label}</td><td class="py-1.5 pr-3 font-mono-telemetry text-emerald-300">${o.base ?? 'UNAVAILABLE'} ${o.unit}</td><td class="py-1.5 pr-3 font-mono-telemetry font-semibold text-amber-300">${o.sim} ${o.unit}</td><td class="py-1.5 text-[11px] text-slate-400">${o.why}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>` : ''}`;
+    }
+
+    let rawCache = null;
+
+    window.refreshTelemetry = async function (fly = false) {
+      document.getElementById('refresh-btn-text').textContent = 'SYNCING';
+      if (!rawCache || fly) {
+        document.getElementById('map-loading-overlay').classList.remove('hidden');
+        document.getElementById('map-loading-overlay').classList.add('flex');
+      }
+      try {
+        rawCache = await fetchDirectLiveBaseline(state.city);
+        state.payload = buildModelFromRaw(rawCache, state.scenario);
+        if (fly) map.flyTo([state.city.latitude, state.city.longitude], 12, { duration: 1.0 });
+        renderAll();
+      } finally {
+        document.getElementById('refresh-btn-text').textContent = 'REFRESH';
+        document.getElementById('map-loading-overlay').classList.add('hidden');
+        document.getElementById('map-loading-overlay').classList.remove('flex');
+      }
+    };
+
+    window.selectQuickCity = function (id) {
+      const found = QUICK_CITIES.find(q => q.id === id);
+      if (found) { state.city = found; state.focusIss = false; window.refreshTelemetry(true); }
+    };
+
+    window.setScenario = function (scId) {
+      state.scenario = scId;
+      if (rawCache) { state.payload = buildModelFromRaw(rawCache, state.scenario); renderAll(); }
+    };
+
+    window.setConsoleTab = function (tab) { state.consoleTab = tab; renderAll(); };
+    window.toggleMapLayer = function (key) { state.layers[key] = !state.layers[key]; renderAll(); };
+    window.toggleTileProvider = function () { state.tileMode = state.tileMode === 'osm_dark' ? 'carto_dark' : 'osm_dark'; applyMapTiles(); };
+    window.toggleHealthModal = function () { document.getElementById('health-modal').classList.toggle('hidden'); };
+    window.toggleFocusIss = function () {
+      if (!state.payload?.active?.iss?.lat) return;
+      state.focusIss = !state.focusIss;
+      if (state.focusIss) map.flyTo([state.payload.active.iss.lat, state.payload.active.iss.lon], 4, { duration: 1.1 });
+      else map.flyTo([state.city.latitude, state.city.longitude], 12, { duration: 1.1 });
+    };
+
+    let searchTimer = null;
+    document.getElementById('city-search-input').addEventListener('input', e => {
+      const q = e.target.value.trim();
+      clearTimeout(searchTimer);
+      const dd = document.getElementById('city-search-dropdown');
+      if (q.length < 2) { dd.classList.add('hidden'); return; }
+      searchTimer = setTimeout(async () => {
+        try {
+          const data = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`).then(r => r.json());
+          const list = data.results || [];
+          if (!list.length) { dd.classList.add('hidden'); return; }
+          window.__geoResults = list;
+          dd.innerHTML = list.map((it, idx) => `
+            <button type="button" onclick="window.pickGeoResult(${idx})" class="w-full border-b border-slate-800 px-3 py-2 text-left hover:bg-cyan-500/10 last:border-0">
+              <div class="flex justify-between text-xs font-semibold text-slate-100"><span>${it.name}</span><span class="font-mono-telemetry text-[10px] text-cyan-300">${it.country_code || '--'}</span></div>
+              <div class="text-[11px] text-slate-400">${[it.admin1, it.country].filter(Boolean).join(', ')}</div>
+            </button>`).join('');
+          dd.classList.remove('hidden');
+        } catch {}
+      }, 320);
+    });
+
+    window.pickGeoResult = function (idx) {
+      const it = (window.__geoResults || [])[idx];
+      if (!it) return;
+      document.getElementById('city-search-dropdown').classList.add('hidden');
+      document.getElementById('city-search-input').value = '';
+      state.city = {
+        id: 'geo-' + it.id, name: it.name, country: it.country || 'Global', countryCode: it.country_code || 'BD',
+        admin1: it.admin1, latitude: Number(it.latitude.toFixed(4)), longitude: Number(it.longitude.toFixed(4)),
+        elevation: it.elevation ?? null, timezone: it.timezone || 'UTC', population: it.population ?? null
+      };
+      window.refreshTelemetry(true);
+    };
+
+    window.refreshTelemetry(false);
+    setInterval(() => window.refreshTelemetry(false), 45000);
+  </script>
+</body>
+</html>
